@@ -1,0 +1,523 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Universidad API — Panel</title>
+    <link href="https://fonts.googleapis.com/css2?family=DM+Mono:wght@300;400;500&family=Fraunces:opsz,wght@9..144,300;9..144,600&display=swap" rel="stylesheet">
+    <style>
+        :root {
+            --bg: #0d0f0e;
+            --surface: #141716;
+            --surface2: #1c1f1e;
+            --border: #2a2e2c;
+            --accent: #a8f0c6;
+            --accent2: #f0c8a8;
+            --accent3: #a8c8f0;
+            --text: #e8ede9;
+            --muted: #6b736e;
+            --danger: #f09898;
+            --success: #98f0b8;
+            --font-display: 'Fraunces', serif;
+            --font-mono: 'DM Mono', monospace;
+        }
+
+        * { margin: 0; padding: 0; box-sizing: border-box; }
+
+        body {
+            background: var(--bg);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            min-height: 100vh;
+            display: grid;
+            grid-template-columns: 220px 1fr;
+            grid-template-rows: 56px 1fr;
+        }
+
+        /* ── TOP BAR ── */
+        header {
+            grid-column: 1 / -1;
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            padding: 0 24px;
+            gap: 16px;
+        }
+        header h1 {
+            font-family: var(--font-display);
+            font-size: 20px;
+            font-weight: 300;
+            color: var(--accent);
+            letter-spacing: -0.02em;
+        }
+        .status-dot {
+            width: 8px; height: 8px; border-radius: 50%;
+            background: var(--success);
+            animation: pulse 2s infinite;
+        }
+        @keyframes pulse {
+            0%, 100% { opacity: 1; }
+            50% { opacity: 0.4; }
+        }
+        .base-url {
+            margin-left: auto;
+            color: var(--muted);
+            font-size: 12px;
+            border: 1px solid var(--border);
+            padding: 4px 10px;
+            border-radius: 4px;
+        }
+        .base-url span { color: var(--accent3); }
+
+        /* ── SIDEBAR ── */
+        nav {
+            background: var(--surface);
+            border-right: 1px solid var(--border);
+            padding: 20px 0;
+            overflow-y: auto;
+        }
+        .nav-section {
+            padding: 0 16px;
+            margin-bottom: 20px;
+        }
+        .nav-label {
+            font-size: 10px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.12em;
+            margin-bottom: 8px;
+            padding: 0 4px;
+        }
+        .nav-item {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            padding: 8px 10px;
+            border-radius: 6px;
+            cursor: pointer;
+            color: var(--muted);
+            transition: all 0.15s;
+            margin-bottom: 2px;
+        }
+        .nav-item:hover { background: var(--surface2); color: var(--text); }
+        .nav-item.active { background: var(--surface2); color: var(--accent); }
+        .nav-item .method {
+            font-size: 10px;
+            font-weight: 500;
+            width: 32px;
+            text-align: center;
+            padding: 2px 0;
+            border-radius: 3px;
+            flex-shrink: 0;
+        }
+        .get { background: #1a3a2a; color: #6fcf97; }
+        .post { background: #2a2a1a; color: #f0c84a; }
+        .put { background: #1a2a3a; color: #6ab8f7; }
+        .del { background: #3a1a1a; color: #f07070; }
+
+        /* ── MAIN ── */
+        main {
+            display: grid;
+            grid-template-rows: auto 1fr;
+            overflow: hidden;
+        }
+
+        .toolbar {
+            background: var(--surface);
+            border-bottom: 1px solid var(--border);
+            padding: 12px 24px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .method-select {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--accent2);
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 8px 12px;
+            border-radius: 6px;
+            outline: none;
+            cursor: pointer;
+            width: 90px;
+        }
+        .url-input {
+            flex: 1;
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 13px;
+            padding: 8px 14px;
+            border-radius: 6px;
+            outline: none;
+            transition: border-color 0.2s;
+        }
+        .url-input:focus { border-color: var(--accent); }
+        .send-btn {
+            background: var(--accent);
+            color: #0d0f0e;
+            border: none;
+            font-family: var(--font-mono);
+            font-size: 12px;
+            font-weight: 500;
+            padding: 8px 20px;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: opacity 0.15s, transform 0.1s;
+        }
+        .send-btn:hover { opacity: 0.85; }
+        .send-btn:active { transform: scale(0.97); }
+
+        .workspace {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            overflow: hidden;
+        }
+
+        .pane {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+            border-right: 1px solid var(--border);
+        }
+        .pane-header {
+            padding: 10px 20px;
+            border-bottom: 1px solid var(--border);
+            font-size: 11px;
+            color: var(--muted);
+            text-transform: uppercase;
+            letter-spacing: 0.1em;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+        .pane-body {
+            flex: 1;
+            overflow-y: auto;
+            padding: 16px 20px;
+        }
+        textarea.body-input {
+            width: 100%;
+            height: 100%;
+            background: transparent;
+            border: none;
+            color: var(--text);
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            line-height: 1.7;
+            resize: none;
+            outline: none;
+        }
+
+        .response-area {
+            display: flex;
+            flex-direction: column;
+            overflow: hidden;
+        }
+        .response-meta {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .status-badge {
+            font-size: 11px;
+            padding: 2px 8px;
+            border-radius: 4px;
+            font-weight: 500;
+        }
+        .s2xx { background: #1a3a2a; color: var(--success); }
+        .s4xx, .s5xx { background: #3a1a1a; color: var(--danger); }
+        .time-badge { color: var(--muted); font-size: 11px; }
+
+        pre.response-json {
+            font-family: var(--font-mono);
+            font-size: 12.5px;
+            line-height: 1.8;
+            white-space: pre-wrap;
+            word-break: break-word;
+            color: var(--text);
+        }
+        .json-key { color: var(--accent3); }
+        .json-str { color: var(--accent); }
+        .json-num { color: var(--accent2); }
+        .json-bool { color: #d09cf0; }
+        .json-null { color: var(--muted); }
+
+        .empty-state {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            height: 100%;
+            gap: 8px;
+            color: var(--muted);
+        }
+        .empty-icon {
+            font-size: 32px;
+            opacity: 0.3;
+            font-family: var(--font-display);
+        }
+
+        /* ── ENTITY CARDS ── */
+        .entity-grid {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 10px;
+            padding: 16px 20px;
+        }
+        .entity-card {
+            background: var(--surface2);
+            border: 1px solid var(--border);
+            border-radius: 8px;
+            padding: 14px;
+            cursor: pointer;
+            transition: all 0.15s;
+        }
+        .entity-card:hover { border-color: var(--accent); transform: translateY(-1px); }
+        .entity-card .e-name {
+            font-family: var(--font-display);
+            font-size: 15px;
+            font-weight: 300;
+            color: var(--accent);
+            margin-bottom: 4px;
+        }
+        .entity-card .e-endpoint {
+            font-size: 11px;
+            color: var(--muted);
+        }
+        .entity-card .e-count {
+            margin-top: 10px;
+            font-size: 10px;
+            color: var(--muted);
+            display: flex;
+            gap: 8px;
+        }
+        .e-pill {
+            background: var(--surface);
+            border: 1px solid var(--border);
+            padding: 2px 7px;
+            border-radius: 3px;
+        }
+
+        .loading {
+            display: inline-block;
+            width: 12px; height: 12px;
+            border: 2px solid var(--border);
+            border-top-color: var(--accent);
+            border-radius: 50%;
+            animation: spin 0.6s linear infinite;
+        }
+        @keyframes spin { to { transform: rotate(360deg); } }
+
+        /* scrollbar */
+        ::-webkit-scrollbar { width: 5px; }
+        ::-webkit-scrollbar-track { background: transparent; }
+        ::-webkit-scrollbar-thumb { background: var(--border); border-radius: 3px; }
+    </style>
+</head>
+<body>
+
+<header>
+    <div class="status-dot"></div>
+    <h1>Universidad API</h1>
+    <div class="base-url">Base URL: <span id="baseUrlDisplay">http://localhost:8080</span></div>
+    <input id="baseUrlInput" type="text" value="http://localhost:8080"
+           style="background:var(--surface2);border:1px solid var(--border);color:var(--muted);font-family:var(--font-mono);font-size:11px;padding:4px 8px;border-radius:4px;outline:none;width:200px;margin-left:8px;"
+           oninput="document.getElementById('baseUrlDisplay').textContent=this.value"
+           placeholder="http://localhost:8080">
+</header>
+
+<nav>
+    <div class="nav-section">
+        <div class="nav-label">Universidades</div>
+        <div class="nav-item active" onclick="setRequest('GET','/api/universidades',null,this)">
+            <span class="method get">GET</span> Listar todas
+        </div>
+        <div class="nav-item" onclick="setRequest('GET','/api/universidades/1',null,this)">
+            <span class="method get">GET</span> Buscar por ID
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/universidades',JSON.stringify({nombre:'EAFIT',ciudad:'Medellín',tipo:'PRIVADA'},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+        <div class="nav-item" onclick="setRequest('DELETE','/api/universidades/1',null,this)">
+            <span class="method del">DEL</span> Eliminar
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Facultades</div>
+        <div class="nav-item" onclick="setRequest('GET','/api/facultades',null,this)">
+            <span class="method get">GET</span> Listar todas
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/facultades',JSON.stringify({nombre:'Ingeniería',universidad:{id:1}},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Programas</div>
+        <div class="nav-item" onclick="setRequest('GET','/api/programas',null,this)">
+            <span class="method get">GET</span> Listar todos
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/programas',JSON.stringify({nombre:'Sistemas',tipo:'PREGRADO',facultad:{id:1}},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Docentes</div>
+        <div class="nav-item" onclick="setRequest('GET','/api/docentes',null,this)">
+            <span class="method get">GET</span> Listar todos
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/docentes',JSON.stringify({nombre:'Carlos',apellido:'Pérez',email:'c.perez@uni.edu',titulo:'PhD',tipoDocente:'PLANTA',facultad:{id:1}},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+        <div class="nav-item" onclick="setRequest('PUT','/api/docentes/1',JSON.stringify({nombre:'Carlos',apellido:'Pérez',titulo:'PhD',tipoDocente:'INVESTIGADOR'},null,2),this)">
+            <span class="method put">PUT</span> Actualizar
+        </div>
+        <div class="nav-item" onclick="setRequest('GET','/api/docentes/facultad/1',null,this)">
+            <span class="method get">GET</span> Por facultad
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Estudiantes</div>
+        <div class="nav-item" onclick="setRequest('GET','/api/estudiantes',null,this)">
+            <span class="method get">GET</span> Listar todos
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/estudiantes',JSON.stringify({nombre:'Laura',apellido:'Gómez',email:'l.gomez@uni.edu',codigoEstudiantil:'EST001',tipoEstudiante:'PREGRADO',programa:{id:1}},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+        <div class="nav-item" onclick="setRequest('DELETE','/api/estudiantes/1',null,this)">
+            <span class="method del">DEL</span> Eliminar
+        </div>
+    </div>
+
+    <div class="nav-section">
+        <div class="nav-label">Áreas de estudio</div>
+        <div class="nav-item" onclick="setRequest('GET','/api/areas-estudio',null,this)">
+            <span class="method get">GET</span> Listar todas
+        </div>
+        <div class="nav-item" onclick="setRequest('POST','/api/areas-estudio',JSON.stringify({nombre:'Ingeniería de Sistemas',tipo:'INGENIERIA'},null,2),this)">
+            <span class="method post">POST</span> Crear
+        </div>
+    </div>
+</nav>
+
+<main>
+    <div class="toolbar">
+        <select class="method-select" id="methodSelect">
+            <option value="GET">GET</option>
+            <option value="POST">POST</option>
+            <option value="PUT">PUT</option>
+            <option value="DELETE">DELETE</option>
+        </select>
+        <input class="url-input" id="urlInput" type="text" value="http://localhost:8080/api/universidades" placeholder="/api/...">
+        <button class="send-btn" onclick="sendRequest()">Enviar ↗</button>
+    </div>
+
+    <div class="workspace">
+        <!-- REQUEST BODY -->
+        <div class="pane">
+            <div class="pane-header">
+                <span>Body · JSON</span>
+                <span id="bodyHint" style="color:var(--muted);font-size:11px;">solo POST / PUT</span>
+            </div>
+            <div class="pane-body">
+        <textarea class="body-input" id="bodyInput" spellcheck="false"
+                  placeholder='{\n  "nombre": "Universidad de Antioquia"\n}'></textarea>
+            </div>
+        </div>
+
+        <!-- RESPONSE -->
+        <div class="response-area">
+            <div class="pane-header">
+                <span>Respuesta</span>
+                <div class="response-meta" id="responseMeta"></div>
+            </div>
+            <div class="pane-body" id="responseBody">
+                <div class="empty-state">
+                    <div class="empty-icon">◈</div>
+                    <span>Selecciona un endpoint y presiona Enviar</span>
+                </div>
+            </div>
+        </div>
+    </div>
+</main>
+
+<script>
+    const BASE = () => document.getElementById('baseUrlInput').value.replace(/\/$/, '');
+
+    function setRequest(method, path, body, el) {
+        document.querySelectorAll('.nav-item').forEach(i => i.classList.remove('active'));
+        el.classList.add('active');
+        document.getElementById('methodSelect').value = method;
+        document.getElementById('urlInput').value = BASE() + path;
+        document.getElementById('bodyInput').value = body || '';
+    }
+
+    function colorizeJSON(obj) {
+        const str = JSON.stringify(obj, null, 2);
+        return str
+            .replace(/("[\w\s]+")(\s*:)/g, '<span class="json-key">$1</span>$2')
+            .replace(/:\s*("([^"]*)")/g, ': <span class="json-str">"$2"</span>')
+            .replace(/:\s*(\d+\.?\d*)/g, ': <span class="json-num">$1</span>')
+            .replace(/:\s*(true|false)/g, ': <span class="json-bool">$1</span>')
+            .replace(/:\s*(null)/g, ': <span class="json-null">null</span>');
+    }
+
+    async function sendRequest() {
+        const method = document.getElementById('methodSelect').value;
+        const url = document.getElementById('urlInput').value;
+        const body = document.getElementById('bodyInput').value.trim();
+        const responseBody = document.getElementById('responseBody');
+        const responseMeta = document.getElementById('responseMeta');
+
+        responseBody.innerHTML = '<div class="empty-state"><div class="loading"></div></div>';
+        responseMeta.innerHTML = '';
+
+        const start = Date.now();
+        try {
+            const opts = { method, headers: { 'Content-Type': 'application/json' } };
+            if (body && (method === 'POST' || method === 'PUT')) opts.body = body;
+
+            const res = await fetch(url, opts);
+            const elapsed = Date.now() - start;
+            const statusClass = res.status < 300 ? 's2xx' : res.status < 500 ? 's4xx' : 's5xx';
+
+            responseMeta.innerHTML = `
+      <span class="status-badge ${statusClass}">${res.status} ${res.statusText}</span>
+      <span class="time-badge">${elapsed}ms</span>`;
+
+            let data;
+            const text = await res.text();
+            try { data = JSON.parse(text); } catch { data = text; }
+
+            const html = typeof data === 'string'
+                ? `<pre class="response-json">${data}</pre>`
+                : `<pre class="response-json">${colorizeJSON(data)}</pre>`;
+
+            responseBody.innerHTML = html;
+        } catch (err) {
+            const elapsed = Date.now() - start;
+            responseMeta.innerHTML = `<span class="status-badge s5xx">Error de red</span><span class="time-badge">${elapsed}ms</span>`;
+            responseBody.innerHTML = `<pre class="response-json" style="color:var(--danger)">No se pudo conectar a la API.\n\nVerifica que Spring Boot esté corriendo en:\n${url}\n\nError: ${err.message}</pre>`;
+        }
+    }
+
+    document.getElementById('methodSelect').addEventListener('change', function() {
+        const hint = document.getElementById('bodyHint');
+        hint.style.color = (this.value === 'POST' || this.value === 'PUT') ? 'var(--accent2)' : 'var(--muted)';
+    });
+
+    document.addEventListener('keydown', e => {
+        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') sendRequest();
+    });
+</script>
+</body>
+</html>
